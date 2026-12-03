@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: Clearway API
+  title: Rigcast API
   version: 1.0.0
   description: Weather-aware truck routing.
 paths:

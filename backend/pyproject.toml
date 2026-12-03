@@ -1,7 +1,7 @@
 [project]
 name = "truck-weather-routing"
 version = "0.1.0"
-description = "Clearway backend: weather-aware truck routing API"
+description = "Rigcast backend: weather-aware truck routing API"
 requires-python = ">=3.12"
 dependencies = [
     "django>=6.1.4",

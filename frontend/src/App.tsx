@@ -21,7 +21,7 @@ function Brand() {
           component="h1"
           sx={{ m: 0, fontSize: 17, fontWeight: 800, lineHeight: "20px", letterSpacing: "0.01em" }}
         >
-          Clearway
+          Rigcast
         </Box>
         <Box component="p" sx={{ m: 0, fontSize: 12, lineHeight: "16px", color: color.textFaint }}>
           Weather-aware truck routing

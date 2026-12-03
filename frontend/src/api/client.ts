@@ -21,7 +21,7 @@ export async function planTrip(request: PlanRequest): Promise<PlanOutcome> {
   } catch {
     return {
       kind: "failed",
-      detail: "Could not reach the Clearway server. Check your connection.",
+      detail: "Could not reach the Rigcast server. Check your connection.",
     };
   }
 }
