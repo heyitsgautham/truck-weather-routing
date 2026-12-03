@@ -92,3 +92,25 @@ def fetch_weather_down(
     points: Sequence[LatLon], start: datetime, end: datetime
 ) -> Mapping[LatLon, HourlySeries]:
     raise ProviderUnavailableError("Weather service unavailable.")
+
+
+def fetch_storm_cell(
+    points: Sequence[LatLon], start: datetime, end: datetime
+) -> Mapping[LatLon, HourlySeries]:
+    """A storm cell that starts over eastern Oklahoma and drifts northeast at about 12 mph.
+
+    Its core brings 44 mph wind and 0.6 in/hr of rain, fading to calm about 100 miles out.
+    """
+    hours = int((end - start) / timedelta(hours=1)) + 1
+    centres = [LatLon(lat=35.2 + 0.12 * h, lon=-95.2 + 0.16 * h) for h in range(hours)]
+
+    def series(point: LatLon) -> HourlySeries:
+        nearness = [math.exp(-((haversine_mi(point, c) / 60) ** 2)) for c in centres]
+        return HourlySeries(
+            start=start,
+            wind_mph=tuple(round(8 + 36 * n, 1) for n in nearness),
+            rain_in_per_hr=tuple(round(0.6 * n, 2) for n in nearness),
+            snow_in_per_hr=(0.0,) * hours,
+        )
+
+    return {p: series(p) for p in points}

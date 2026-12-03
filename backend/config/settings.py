@@ -31,6 +31,8 @@ CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
         "TIMEOUT": 30 * 60,
+        # One coast-to-coast plan caches about 600 forecast points, and the default cap is 300.
+        "OPTIONS": {"MAX_ENTRIES": 5_000},
     }
 }
 

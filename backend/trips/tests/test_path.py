@@ -14,7 +14,8 @@ def test_checkpoints_start_at_the_origin_repeat_every_interval_and_end_at_the_de
 def test_haversine_matches_a_known_distance() -> None:
     dallas = LatLon(32.7767, -96.7970)
     chicago = LatLon(41.8781, -87.6298)
-    assert haversine_mi(dallas, chicago) == pytest.approx(802, abs=2)
+    # WGS84 geodesic distance is 804.46 mi, and a spherical Earth gives 804.66.
+    assert haversine_mi(dallas, chicago) == pytest.approx(804.5, abs=1)
 
 
 # A straight line north along the prime meridian, 11 points 0.1 degrees apart.
