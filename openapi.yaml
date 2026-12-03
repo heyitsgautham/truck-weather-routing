@@ -1,0 +1,379 @@
+openapi: 3.0.3
+info:
+  title: Clearway API
+  version: 1.0.0
+  description: Weather-aware truck routing.
+paths:
+  /api/trips/plan:
+    post:
+      operationId: plan_trip
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+          description: ''
+        '400':
+          description: Invalid input. Errors are keyed by field name.
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+components:
+  schemas:
+    Checkpoint:
+      type: object
+      properties:
+        mile:
+          type: number
+          format: double
+        lat:
+          type: number
+          format: double
+        lon:
+          type: number
+          format: double
+        eta:
+          type: string
+          format: date-time
+        weather:
+          $ref: '#/components/schemas/Weather'
+        risk:
+          $ref: '#/components/schemas/Risk'
+      required:
+      - eta
+      - lat
+      - lon
+      - mile
+      - risk
+      - weather
+    DecidingFactor:
+      enum:
+      - only_route
+      - no_travel_miles
+      - severe_miles
+      - high_miles
+      - average_risk
+      - travel_time
+      - tie
+      type: string
+      description: |-
+        * `only_route` - only_route
+        * `no_travel_miles` - no_travel_miles
+        * `severe_miles` - severe_miles
+        * `high_miles` - high_miles
+        * `average_risk` - average_risk
+        * `travel_time` - travel_time
+        * `tie` - tie
+    Error:
+      type: object
+      properties:
+        detail:
+          type: string
+      required:
+      - detail
+    Heatmap:
+      type: object
+      properties:
+        spacing_deg:
+          type: number
+          format: double
+        nodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/HeatmapNode'
+      required:
+      - nodes
+      - spacing_deg
+    HeatmapNode:
+      type: object
+      properties:
+        lat:
+          type: number
+          format: double
+        lon:
+          type: number
+          format: double
+        levels:
+          type: array
+          items:
+            type: integer
+            maximum: 4
+            minimum: 0
+          description: Risk level index (0 Low to 4 No Travel) at each hour 0 to 48
+            after departure.
+      required:
+      - lat
+      - levels
+      - lon
+    MilesByLevel:
+      type: object
+      description: Whole miles per risk level, the same values the recommendation
+        compares.
+      properties:
+        low:
+          type: integer
+        moderate:
+          type: integer
+        high:
+          type: integer
+        severe:
+          type: integer
+        no_travel:
+          type: integer
+      required:
+      - high
+      - low
+      - moderate
+      - no_travel
+      - severe
+    Plan:
+      type: object
+      properties:
+        departure_at:
+          type: string
+          format: date-time
+        routes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Route'
+        recommendation:
+          $ref: '#/components/schemas/Recommendation'
+        heatmap:
+          $ref: '#/components/schemas/Heatmap'
+      required:
+      - departure_at
+      - heatmap
+      - recommendation
+      - routes
+    PlanRequest:
+      type: object
+      properties:
+        origin:
+          $ref: '#/components/schemas/Point'
+        destination:
+          $ref: '#/components/schemas/Point'
+        departure_at:
+          type: string
+          format: date-time
+          description: ISO 8601 with a UTC offset, between an hour ago and 7 days
+            ahead.
+        load_weight_lb:
+          type: integer
+          maximum: 80000
+          minimum: 0
+        sample_interval_mi:
+          $ref: '#/components/schemas/SampleIntervalMiEnum'
+      required:
+      - departure_at
+      - destination
+      - load_weight_lb
+      - origin
+      - sample_interval_mi
+    Point:
+      type: object
+      properties:
+        lat:
+          type: number
+          format: double
+          maximum: 90
+          minimum: -90
+        lon:
+          type: number
+          format: double
+          maximum: 180
+          minimum: -180
+      required:
+      - lat
+      - lon
+    Recommendation:
+      type: object
+      properties:
+        route_id:
+          type: string
+        deciding_factor:
+          $ref: '#/components/schemas/DecidingFactor'
+        runner_up_id:
+          type: string
+          nullable: true
+      required:
+      - deciding_factor
+      - route_id
+      - runner_up_id
+    Risk:
+      type: object
+      properties:
+        level:
+          $ref: '#/components/schemas/RiskLevel'
+        wind:
+          $ref: '#/components/schemas/RiskLevel'
+        rain:
+          $ref: '#/components/schemas/RiskLevel'
+        snow:
+          $ref: '#/components/schemas/RiskLevel'
+        load_escalated:
+          type: boolean
+          description: A load rule raised the wind level above what the wind alone
+            gives.
+      required:
+      - level
+      - load_escalated
+      - rain
+      - snow
+      - wind
+    RiskLevel:
+      enum:
+      - low
+      - moderate
+      - high
+      - severe
+      - no_travel
+      type: string
+      description: |-
+        * `low` - low
+        * `moderate` - moderate
+        * `high` - high
+        * `severe` - severe
+        * `no_travel` - no_travel
+    Route:
+      type: object
+      properties:
+        id:
+          type: string
+        polyline6:
+          type: string
+          description: Route shape, Google polyline at precision 6.
+        distance_mi:
+          type: number
+          format: double
+        driving_s:
+          type: number
+          format: double
+        total_s:
+          type: number
+          format: double
+          description: Driving time plus hours-of-service stops.
+        arrival_at:
+          type: string
+          format: date-time
+        checkpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/Checkpoint'
+        stops:
+          type: array
+          items:
+            $ref: '#/components/schemas/Stop'
+        miles_by_level:
+          $ref: '#/components/schemas/MilesByLevel'
+        average_risk:
+          type: number
+          format: double
+          description: Distance-weighted mean level, 0 Low to 4 No Travel, to one
+            decimal.
+        positions_by_hour:
+          type: array
+          items:
+            type: array
+            items:
+              type: number
+              format: double
+            maxItems: 2
+            minItems: 2
+          description: '[lat, lon] of the truck at each hour 0 to 48 after departure.'
+      required:
+      - arrival_at
+      - average_risk
+      - checkpoints
+      - distance_mi
+      - driving_s
+      - id
+      - miles_by_level
+      - polyline6
+      - positions_by_hour
+      - stops
+      - total_s
+    SampleIntervalMiEnum:
+      enum:
+      - 10
+      - 25
+      - 50
+      type: integer
+      description: |-
+        * `10` - 10
+        * `25` - 25
+        * `50` - 50
+    Stop:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/StopKind'
+        mile:
+          type: number
+          format: double
+        lat:
+          type: number
+          format: double
+        lon:
+          type: number
+          format: double
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+      required:
+      - ends_at
+      - kind
+      - lat
+      - lon
+      - mile
+      - starts_at
+    StopKind:
+      enum:
+      - break
+      - off_duty
+      type: string
+      description: |-
+        * `break` - break
+        * `off_duty` - off_duty
+    Weather:
+      type: object
+      properties:
+        wind_mph:
+          type: number
+          format: double
+        rain_in_per_hr:
+          type: number
+          format: double
+        snow_in_per_hr:
+          type: number
+          format: double
+      required:
+      - rain_in_per_hr
+      - snow_in_per_hr
+      - wind_mph

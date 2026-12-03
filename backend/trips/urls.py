@@ -1,3 +1,7 @@
-from django.urls import URLPattern
+from django.urls import path
 
-urlpatterns: list[URLPattern] = []
+from trips.views import PlanTripView
+
+urlpatterns = [
+    path("trips/plan", PlanTripView.as_view(), name="plan-trip"),
+]

@@ -49,8 +49,12 @@ SPECTACULAR_SETTINGS = {
     "TITLE": "Clearway API",
     "DESCRIPTION": "Weather-aware truck routing.",
     "VERSION": "1.0.0",
-    "COMPONENT_SPLIT_REQUEST": True,
     "SERVE_INCLUDE_SCHEMA": False,
+    "ENUM_NAME_OVERRIDES": {
+        "RiskLevel": "trips.serializers.RISK_LEVELS",
+        "StopKind": "trips.serializers.STOP_KINDS",
+        "DecidingFactor": "trips.serializers.DECIDING_FACTORS",
+    },
 }
 
 # Dotted paths to the provider functions, swapped for fakes in tests.
