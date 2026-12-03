@@ -63,6 +63,7 @@ function Outcome({
           loadLb={loadLb}
           onSelect={onSelect}
           onHighlight={onHighlight}
+          onRetry={onRetry}
         />
       );
     case "failed":

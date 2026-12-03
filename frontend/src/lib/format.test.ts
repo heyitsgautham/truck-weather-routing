@@ -43,8 +43,8 @@ describe("formatDuration", () => {
 const rain = (inchesPerHour: number) => formatRate({ inchesPerHour, kind: "rain" });
 const snow = (inchesPerHour: number) => formatRate({ inchesPerHour, kind: "snow" });
 
-describe("formatDuration rounding", () => {
-  it("rounds a half minute up, the way the server compares travel time", () => {
+describe("formatDuration at the half minute", () => {
+  it("rounds a half minute up", () => {
     expect(formatDuration(10 * 3600 + 30)).toBe("10 h 1 m");
     expect(formatDuration(10 * 3600 + 29)).toBe("10 h");
   });

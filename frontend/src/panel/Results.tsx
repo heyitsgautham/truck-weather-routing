@@ -54,12 +54,56 @@ function VerdictBanner({
   );
 }
 
-function FewerRoutesNote({ count }: { count: number }) {
+function RouteCountNote({
+  count,
+  complete,
+  onRetry,
+}: {
+  count: number;
+  complete: boolean;
+  onRetry: () => void;
+}) {
+  const found =
+    count === 1 ? "1 truck route for this trip." : `${count} distinct truck routes for this trip.`;
+  if (complete) {
+    return (
+      <Box component="p" sx={{ m: 0, fontSize: 12, lineHeight: "17px", color: color.textFaint }}>
+        {found}
+      </Box>
+    );
+  }
   return (
-    <Box component="p" sx={{ m: 0, fontSize: 12, lineHeight: "17px", color: color.textFaint }}>
-      {count === 1
-        ? "1 truck route for this trip."
-        : `${count} distinct truck routes for this trip.`}
+    <Box
+      sx={{
+        display: "grid",
+        gridTemplateColumns: "minmax(0, 1fr) auto",
+        alignItems: "center",
+        gap: "12px",
+        p: "10px 10px 10px 14px",
+        borderRadius: "12px",
+        border: `1px solid ${color.line}`,
+        fontSize: 12,
+        lineHeight: "17px",
+        color: color.textMuted,
+      }}
+    >
+      <Box component="p" sx={{ m: 0, textWrap: "pretty" }}>
+        {found} Couldn't check for more routes, because the routing service didn't answer.
+      </Box>
+      <Button
+        size="small"
+        variant="outlined"
+        onClick={onRetry}
+        sx={{
+          px: "12px",
+          borderColor: color.lineStrong,
+          color: color.text,
+          fontWeight: 600,
+          "&:hover": { borderColor: color.ice, background: color.raisedHover },
+        }}
+      >
+        Try again
+      </Button>
     </Box>
   );
 }
@@ -80,12 +124,14 @@ export function PlanResult({
   selected,
   loadLb,
   onSelect,
+  onRetry,
   onHighlight,
 }: {
   planned: Planned;
   selected: Route;
   loadLb: number;
   onSelect: (routeId: string) => void;
+  onRetry: () => void;
   onHighlight: (checkpoint: CheckpointRef | null) => void;
 }) {
   const { routes } = planned.plan;
@@ -111,7 +157,13 @@ export function PlanResult({
           onHighlight={onHighlight}
         />
       ))}
-      {routes.length < 3 && <FewerRoutesNote count={routes.length} />}
+      {(routes.length < 3 || !planned.plan.routes_complete) && (
+        <RouteCountNote
+          count={routes.length}
+          complete={planned.plan.routes_complete}
+          onRetry={onRetry}
+        />
+      )}
       <Box sx={{ mt: "14px" }}>
         <RouteTimeline
           route={selected}

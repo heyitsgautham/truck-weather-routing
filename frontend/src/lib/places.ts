@@ -1,6 +1,6 @@
 import { z } from "zod/mini";
 
-export type Place = { name: string; region: string | null; lat: number; lon: number };
+export type Place = { id: string; name: string; region: string | null; lat: number; lon: number };
 
 export function photonUrl(query: string): string {
   const params = new URLSearchParams({ q: query, limit: "5", lang: "en" });
@@ -19,6 +19,8 @@ const photonResponse = z.object({
         city: z.optional(z.string()),
         state: z.optional(z.string()),
         country: z.optional(z.string()),
+        osm_type: z.optional(z.string()),
+        osm_id: z.optional(z.number()),
         osm_key: z.optional(z.string()),
         osm_value: z.optional(z.string()),
       }),
@@ -44,10 +46,10 @@ export function placeLabel(place: Place): string {
   return place.region === null ? place.name : `${place.name}, ${place.region}`;
 }
 
-// Photon can list one place twice and two places under one name. Places within about 100 m
-// are the same place.
-export function placeKey({ lat, lon }: Pick<Place, "lat" | "lon">): string {
-  return `${lat.toFixed(3)},${lon.toFixed(3)}`;
+// Photon can list one OSM object twice and two objects under one name. OSM's own identity
+// tells them apart, and exact coordinates stand in when a result has none.
+function idOf({ osm_type, osm_id }: PhotonProperties, [lon, lat]: [number, number]): string {
+  return osm_type === undefined || osm_id === undefined ? `${lat},${lon}` : `${osm_type}${osm_id}`;
 }
 
 export function parsePhoton(body: unknown): Place[] {
@@ -58,13 +60,15 @@ export function parsePhoton(body: unknown): Place[] {
   const places = new Map<string, { place: Place; detail: string | undefined }>();
   for (const { geometry, properties } of ranked) {
     const name = nameOf(properties);
-    if (name === undefined) continue;
-    const { city, state, country, street, district } = properties;
+    const id = idOf(properties, geometry.coordinates);
+    if (name === undefined || places.has(id)) continue;
+    const { city, state, country, housenumber, street, district } = properties;
     const region = [city, state, country].find((each) => each !== undefined && each !== name);
     const [lon, lat] = geometry.coordinates;
-    const place = { name, region: region ?? null, lat, lon };
-    const detail = [street, district].find((each) => each !== undefined && !name.includes(each));
-    if (!places.has(placeKey(place))) places.set(placeKey(place), { place, detail });
+    const address =
+      street === undefined || housenumber === undefined ? street : `${housenumber} ${street}`;
+    const detail = [address, district].find((each) => each !== undefined && !name.includes(each));
+    places.set(id, { place: { id, name, region: region ?? null, lat, lon }, detail });
   }
   const labelCount = new Map<string, number>();
   for (const { place } of places.values()) {

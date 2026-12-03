@@ -68,11 +68,19 @@ describe("verdict for a safe plan", () => {
     );
   });
 
+  it("explains a win by seconds when both totals read the same", () => {
+    const best = route("B", { total_s: 3601 });
+    const runnerUp = route("A", { total_s: 3602 });
+    expect(verdict({ recommended: best, runnerUp, factor: "travel_time" }).detail).toBe(
+      "Same risk, and under a minute faster than Route A.",
+    );
+  });
+
   it("says when the router found a single route", () => {
     expect(verdict({ recommended: route("A"), runnerUp: null, factor: "only_route" })).toEqual({
       tone: "safe",
       headline: "Route A recommended",
-      detail: "It is the only truck route the router found.",
+      detail: "It is the only truck route in this plan.",
     });
   });
 });

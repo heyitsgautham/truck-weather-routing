@@ -32,7 +32,7 @@ export function verdict({
     headline: `Route ${recommended.id} recommended`,
     detail:
       runnerUp === null
-        ? "It is the only truck route the router found."
+        ? "It is the only truck route in this plan."
         : decidingSentence({ best: recommended, runnerUp, factor }),
   };
 }
@@ -56,12 +56,20 @@ function decidingSentence({
       return `Fewest ${RISK.high.label} miles: ${best.miles_by_level.high} vs ${runnerUp.miles_by_level.high} ${against}`;
     case "average_risk":
       return `Lowest average risk: ${best.average_risk.toFixed(1)} vs ${runnerUp.average_risk.toFixed(1)} ${against}`;
-    case "travel_time":
-      return `Shortest total time: ${formatDuration(best.total_s)} vs ${formatDuration(runnerUp.total_s)} ${against}`;
+    case "travel_time": {
+      const [bestTime, runnerUpTime] = [
+        formatDuration(best.total_s),
+        formatDuration(runnerUp.total_s),
+      ];
+      // The server ranks time to the second, so a win can be smaller than the minutes shown.
+      return bestTime === runnerUpTime
+        ? `Same risk, and under a minute faster than Route ${runnerUp.id}.`
+        : `Shortest total time: ${bestTime} vs ${runnerUpTime} ${against}`;
+    }
     case "tie":
       return `Route ${runnerUp.id} ties it on every measure, so the first listed wins.`;
     case "only_route":
-      return "It is the only truck route the router found.";
+      return "It is the only truck route in this plan.";
     default: {
       const unknownFactor: never = factor;
       return unknownFactor;

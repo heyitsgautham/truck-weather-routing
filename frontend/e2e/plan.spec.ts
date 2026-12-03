@@ -251,3 +251,26 @@ test("typing over a chosen place without picking a suggestion asks for one", asy
   await expect(page.getByText("Choose a destination from the list.")).toBeVisible();
   expect(planRequests).toBe(0);
 });
+
+test("a route search an outage cut short says so and planning again retries it", async ({
+  page,
+}) => {
+  const recommended = routeById(plan, plan.recommendation.route_id);
+  const cutShort = {
+    ...plan,
+    routes_complete: false,
+    routes: [recommended],
+    recommendation: { route_id: recommended.id, deciding_factor: "only_route", runner_up_id: null },
+  };
+  const sent: unknown[] = [];
+  await page.route(PLAN_URL, async (route) => {
+    sent.push(route.request().postDataJSON());
+    await route.fulfill({ json: cutShort });
+  });
+  await planTrip(page);
+
+  await expect(page.getByText("Couldn't check for more routes")).toBeVisible();
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect.poll(() => sent.length).toBe(2);
+  expect(sent[1]).toEqual(sent[0]);
+});

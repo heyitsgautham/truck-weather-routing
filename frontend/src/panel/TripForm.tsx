@@ -31,16 +31,46 @@ const INTERVALS: Interval[] = [10, 25, 50];
 const EXAMPLE_LOAD = "40000";
 const EXAMPLES: { origin: Place; destination: Place }[] = [
   {
-    origin: { name: "Dallas", region: "Texas", lat: 32.7767, lon: -96.797 },
-    destination: { name: "Chicago", region: "Illinois", lat: 41.8781, lon: -87.6298 },
+    origin: { id: "example-dallas", name: "Dallas", region: "Texas", lat: 32.7767, lon: -96.797 },
+    destination: {
+      id: "example-chicago",
+      name: "Chicago",
+      region: "Illinois",
+      lat: 41.8781,
+      lon: -87.6298,
+    },
   },
   {
-    origin: { name: "Denver", region: "Colorado", lat: 39.7392, lon: -104.9903 },
-    destination: { name: "Salt Lake City", region: "Utah", lat: 40.7608, lon: -111.891 },
+    origin: {
+      id: "example-denver",
+      name: "Denver",
+      region: "Colorado",
+      lat: 39.7392,
+      lon: -104.9903,
+    },
+    destination: {
+      id: "example-salt-lake-city",
+      name: "Salt Lake City",
+      region: "Utah",
+      lat: 40.7608,
+      lon: -111.891,
+    },
   },
   {
-    origin: { name: "Seattle", region: "Washington", lat: 47.6062, lon: -122.3321 },
-    destination: { name: "Boise", region: "Idaho", lat: 43.615, lon: -116.2023 },
+    origin: {
+      id: "example-seattle",
+      name: "Seattle",
+      region: "Washington",
+      lat: 47.6062,
+      lon: -122.3321,
+    },
+    destination: {
+      id: "example-boise",
+      name: "Boise",
+      region: "Idaho",
+      lat: 43.615,
+      lon: -116.2023,
+    },
   },
 ];
 

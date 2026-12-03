@@ -3,7 +3,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { searchPlaces } from "../api/client";
-import { placeKey, placeLabel, type Place } from "../lib/places";
+import { placeLabel, type Place } from "../lib/places";
 import { color } from "../theme";
 
 const MIN_QUERY_LENGTH = 3;
@@ -64,8 +64,8 @@ export function PlaceField({
       clearOnBlur={false}
       filterOptions={(all) => all}
       getOptionLabel={placeLabel}
-      getOptionKey={placeKey}
-      isOptionEqualToValue={(a, b) => placeKey(a) === placeKey(b)}
+      getOptionKey={(place) => place.id}
+      isOptionEqualToValue={(a, b) => a.id === b.id}
       noOptionsText={noOptionsText()}
       autoHighlight
       handleHomeEndKeys={false}
