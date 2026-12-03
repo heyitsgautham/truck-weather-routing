@@ -1,6 +1,7 @@
 """Truck routes from the public Valhalla server that FOSSGIS runs on OpenStreetMap data."""
 
 import logging
+from concurrent.futures import ThreadPoolExecutor
 from itertools import pairwise
 from typing import Any
 
@@ -93,10 +94,12 @@ def _read(response: niquests.Response) -> Any:
 
 
 def _detours(origin: LatLon, destination: LatLon, gross_weight_lb: int) -> list[ProviderRoute]:
-    """Routes through a point to each side of the trip, requested together on one connection.
+    """Routes through a point to each side of the trip, requested in parallel.
 
     A through location keeps the trip one leg.
     A side Valhalla can't route, such as a point out at sea, is left out.
+    Plain requests on threads, because Vercel's Python runtime wraps urllib3 and reads a status
+    that niquests' multiplexed responses don't have yet.
     """
     bodies = [
         _body(
@@ -106,20 +109,16 @@ def _detours(origin: LatLon, destination: LatLon, gross_weight_lb: int) -> list[
         )
         for via in via_points(origin, destination)
     ]
+    with ThreadPoolExecutor(max_workers=len(bodies)) as pool:
+        return [route for routes in pool.map(_detour, bodies) for route in routes]
+
+
+def _detour(body: dict[str, Any]) -> list[ProviderRoute]:
     try:
-        with niquests.Session(multiplexed=True) as session:
-            pending = [session.post(URL, json=body, timeout=TIMEOUT_S) for body in bodies]
-            session.gather()
-    except niquests.RequestException:
-        logger.warning("detour routes failed", exc_info=True)
+        return _parse(_post(body))
+    except ProviderError:
+        logger.info("skipped a detour route", exc_info=True)
         return []
-    routes: list[ProviderRoute] = []
-    for response in pending:
-        try:
-            routes += _parse(_read(response))
-        except (niquests.RequestException, ProviderError):
-            logger.info("skipped a detour route", exc_info=True)
-    return routes
 
 
 def _add_distinct(routes: list[ProviderRoute], detours: list[ProviderRoute]) -> list[ProviderRoute]:
