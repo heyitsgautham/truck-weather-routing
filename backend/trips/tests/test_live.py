@@ -14,6 +14,7 @@ import pytest
 from django.core.cache import cache
 from django.test import Client
 
+from trips.domain.alternates import differs_from_all
 from trips.domain.geo import LatLon, haversine_mi
 from trips.domain.path import RoutePath
 from trips.providers.base import NoRouteError
@@ -27,6 +28,7 @@ pytestmark = [
 
 DALLAS = LatLon(32.7767, -96.7970)
 OKLAHOMA_CITY = LatLon(35.4676, -97.5164)
+HOUSTON = LatLon(29.7604, -95.3698)
 LEVELS = {"low", "moderate", "high", "severe", "no_travel"}
 
 
@@ -46,6 +48,17 @@ def test_valhalla_returns_drivable_truck_routes() -> None:
         assert haversine_mi(path.points[-1], OKLAHOMA_CITY) < 1
         assert 190 < path.length_mi < 300
         assert 3 * 3600 < path.drive_s < 6 * 3600
+
+
+def test_valhalla_fills_in_distinct_detours_when_its_alternates_run_short() -> None:
+    # Valhalla finds a single truck route from Dallas to Houston.
+    routes = fetch_routes(DALLAS, HOUSTON, gross_weight_lb=77_000)
+    paths = [RoutePath.from_shape(route.points, route.maneuvers) for route in routes]
+    assert len(paths) == 3
+    for i, path in enumerate(paths):
+        assert haversine_mi(path.points[0], DALLAS) < 1
+        assert haversine_mi(path.points[-1], HOUSTON) < 1
+        assert differs_from_all(path, paths[:i])
 
 
 def test_valhalla_has_no_route_into_the_ocean() -> None:

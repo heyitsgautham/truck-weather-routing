@@ -1,5 +1,6 @@
 """Truck routes from the public Valhalla server that FOSSGIS runs on OpenStreetMap data."""
 
+import logging
 from itertools import pairwise
 from typing import Any
 
@@ -7,13 +8,22 @@ import niquests
 import polyline
 from django.core.cache import cache
 
+from trips.domain.alternates import differs_from_all, via_points
 from trips.domain.geo import LatLon
-from trips.domain.path import Maneuver
-from trips.providers.base import NoRouteError, ProviderRoute, ProviderUnavailableError
+from trips.domain.path import Maneuver, RoutePath
+from trips.providers.base import (
+    NoRouteError,
+    ProviderError,
+    ProviderRoute,
+    ProviderUnavailableError,
+)
+
+logger = logging.getLogger(__name__)
 
 URL = "https://valhalla1.openstreetmap.de/route"
 TIMEOUT_S = 30
 LB_PER_METRIC_TON = 2204.62
+ALTERNATES = 2
 UNAVAILABLE = "Routing service unavailable. Try again."
 NO_ROUTE = "No truck route connects these places."
 
@@ -27,13 +37,20 @@ NO_ROUTE_ERRORS = {
 
 
 def fetch_routes(origin: LatLon, destination: LatLon, gross_weight_lb: int) -> list[ProviderRoute]:
-    """The best truck route and up to two alternates, best first."""
+    """The best truck route, then up to two others.
+
+    Valhalla's own alternates come next.
+    When it finds fewer than two, routes through a point to each side of the trip fill the gap.
+    """
     origin, destination = _round(origin), _round(destination)
     places = f"{origin.lat},{origin.lon}:{destination.lat},{destination.lon}"
     key = f"valhalla:{places}:{gross_weight_lb}"
     routes: list[ProviderRoute] | None = cache.get(key)
     if routes is None:
-        routes = _parse(_post(origin, destination, gross_weight_lb))
+        locations = [_place(origin), _place(destination)]
+        routes = _parse(_post(_body(locations, gross_weight_lb, ALTERNATES)))
+        if len(routes) <= ALTERNATES:
+            routes = _add_distinct(routes, _detours(origin, destination, gross_weight_lb))
         cache.set(key, routes)
     return routes
 
@@ -43,29 +60,80 @@ def _round(point: LatLon) -> LatLon:
     return LatLon(lat=round(point.lat, 4), lon=round(point.lon, 4))
 
 
-def _post(origin: LatLon, destination: LatLon, gross_weight_lb: int) -> Any:
-    # Valhalla has no official Python client for its HTTP API, so this calls it directly.
-    body = {
-        "locations": [
-            {"lat": origin.lat, "lon": origin.lon},
-            {"lat": destination.lat, "lon": destination.lon},
-        ],
+def _place(point: LatLon) -> dict[str, Any]:
+    return {"lat": point.lat, "lon": point.lon}
+
+
+def _body(locations: list[dict[str, Any]], gross_weight_lb: int, alternates: int) -> dict[str, Any]:
+    return {
+        "locations": locations,
         "costing": "truck",
         "costing_options": {"truck": {"weight": round(gross_weight_lb / LB_PER_METRIC_TON, 2)}},
-        "alternates": 2,
+        "alternates": alternates,
         "units": "miles",
         "directions_type": "maneuvers",
     }
+
+
+def _post(body: dict[str, Any]) -> Any:
+    # Valhalla has no official Python client for its HTTP API, so this calls it directly.
     try:
-        response = niquests.post(URL, json=body, timeout=TIMEOUT_S)
-        if response.status_code == 400:
-            error = response.json()
-            if isinstance(error, dict) and error.get("error_code") in NO_ROUTE_ERRORS:
-                raise NoRouteError(NO_ROUTE_ERRORS[error["error_code"]])
-        response.raise_for_status()
-        return response.json()
+        return _read(niquests.post(URL, json=body, timeout=TIMEOUT_S))
     except niquests.RequestException as exc:
         raise ProviderUnavailableError(UNAVAILABLE) from exc
+
+
+def _read(response: niquests.Response) -> Any:
+    if response.status_code == 400:
+        error = response.json()
+        if isinstance(error, dict) and error.get("error_code") in NO_ROUTE_ERRORS:
+            raise NoRouteError(NO_ROUTE_ERRORS[error["error_code"]])
+    response.raise_for_status()
+    return response.json()
+
+
+def _detours(origin: LatLon, destination: LatLon, gross_weight_lb: int) -> list[ProviderRoute]:
+    """Routes through a point to each side of the trip, requested together on one connection.
+
+    A through location keeps the trip one leg.
+    A side Valhalla can't route, such as a point out at sea, is left out.
+    """
+    bodies = [
+        _body(
+            [_place(origin), {**_place(via), "type": "through"}, _place(destination)],
+            gross_weight_lb,
+            alternates=0,
+        )
+        for via in via_points(origin, destination)
+    ]
+    try:
+        with niquests.Session(multiplexed=True) as session:
+            pending = [session.post(URL, json=body, timeout=TIMEOUT_S) for body in bodies]
+            session.gather()
+    except niquests.RequestException:
+        logger.warning("detour routes failed", exc_info=True)
+        return []
+    routes: list[ProviderRoute] = []
+    for response in pending:
+        try:
+            routes += _parse(_read(response))
+        except (niquests.RequestException, ProviderError):
+            logger.info("skipped a detour route", exc_info=True)
+    return routes
+
+
+def _add_distinct(routes: list[ProviderRoute], detours: list[ProviderRoute]) -> list[ProviderRoute]:
+    """Adds the fastest detours that differ from every route kept, up to 1 + ALTERNATES routes."""
+    kept = [RoutePath.from_shape(route.points, route.maneuvers) for route in routes]
+    candidates = [(RoutePath.from_shape(d.points, d.maneuvers), d) for d in detours]
+    result = list(routes)
+    for path, detour in sorted(candidates, key=lambda candidate: candidate[0].drive_s):
+        if len(result) > ALTERNATES:
+            break
+        if differs_from_all(path, kept):
+            kept.append(path)
+            result.append(detour)
+    return result
 
 
 def _parse(body: Any) -> list[ProviderRoute]:
