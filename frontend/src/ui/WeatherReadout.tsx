@@ -13,8 +13,16 @@ export function WeatherReadout({
   const { weather, risk } = checkpoint;
   const factors = [
     { name: "Wind", value: formatWind(weather.wind_mph), level: risk.wind },
-    { name: "Rain", value: formatRate(weather.rain_in_per_hr), level: risk.rain },
-    { name: "Snow", value: formatRate(weather.snow_in_per_hr), level: risk.snow },
+    {
+      name: "Rain",
+      value: formatRate({ inchesPerHour: weather.rain_in_per_hr, kind: "rain" }),
+      level: risk.rain,
+    },
+    {
+      name: "Snow",
+      value: formatRate({ inchesPerHour: weather.snow_in_per_hr, kind: "snow" }),
+      level: risk.snow,
+    },
   ];
   return (
     <Box

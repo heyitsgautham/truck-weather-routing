@@ -40,26 +40,57 @@ describe("formatDuration", () => {
   });
 });
 
+const rain = (inchesPerHour: number) => formatRate({ inchesPerHour, kind: "rain" });
+const snow = (inchesPerHour: number) => formatRate({ inchesPerHour, kind: "snow" });
+
+describe("formatDuration rounding", () => {
+  it("rounds a half minute up, the way the server compares travel time", () => {
+    expect(formatDuration(10 * 3600 + 30)).toBe("10 h 1 m");
+    expect(formatDuration(10 * 3600 + 29)).toBe("10 h");
+  });
+});
+
 describe("weather values", () => {
   it("shows wind to a tenth and rain and snow to a hundredth", () => {
     expect(formatWind(34.6)).toBe("34.6 mph");
     expect(formatWind(8)).toBe("8.0 mph");
-    expect(formatRate(0.12)).toBe("0.12 in/hr");
-    expect(formatRate(0)).toBe("0.00 in/hr");
+    expect(rain(0.12)).toBe("0.12 in/hr");
+    expect(rain(0)).toBe("0.00 in/hr");
   });
 
   it("never rounds a value up across a risk band edge", () => {
     expect(formatWind(24.99)).toBe("24.9 mph");
     expect(formatWind(34.96)).toBe("34.9 mph");
-    expect(formatRate(0.0999)).toBe("0.09 in/hr");
-    expect(formatRate(0.2499)).toBe("0.24 in/hr");
+    expect(rain(0.0999)).toBe("0.09 in/hr");
+    expect(rain(0.2499)).toBe("0.24 in/hr");
   });
 
   it("keeps exact values exact despite binary floating point", () => {
     expect(formatWind(35)).toBe("35.0 mph");
     expect(formatWind(41.3)).toBe("41.3 mph");
-    expect(formatRate(0.29)).toBe("0.29 in/hr");
-    expect(formatRate(1.1)).toBe("1.10 in/hr");
+    expect(rain(0.29)).toBe("0.29 in/hr");
+    expect(rain(1.1)).toBe("1.10 in/hr");
+  });
+});
+
+describe("rates at an exclusive No Travel edge", () => {
+  it("shows a thousandth when rain just above 1.00 in/hr would read as 1.00", () => {
+    expect(rain(1.003)).toBe("1.003 in/hr");
+    expect(rain(1)).toBe("1.00 in/hr");
+  });
+
+  it("shows snow just above 3.00 in/hr as above it", () => {
+    expect(snow(3.002)).toBe("3.002 in/hr");
+    expect(snow(3)).toBe("3.00 in/hr");
+  });
+
+  it("never shows a value above the edge as the edge, even below a thousandth over", () => {
+    expect(rain(1.0004)).toBe("1.001 in/hr");
+  });
+
+  it("applies each edge only to its own kind", () => {
+    expect(snow(1.003)).toBe("1.00 in/hr");
+    expect(rain(3.002)).toBe("3.00 in/hr");
   });
 });
 

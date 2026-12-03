@@ -11,6 +11,16 @@ import { color, numeric } from "../theme";
 import { Shield } from "../ui/Shield";
 import { RiskStrip } from "./RiskStrip";
 
+// Read by screen readers, not shown: the route letter lives in an aria-hidden shield.
+const visuallyHidden = {
+  position: "absolute",
+  width: 1,
+  height: 1,
+  overflow: "hidden",
+  clip: "rect(0 0 0 0)",
+  whiteSpace: "nowrap",
+} as const;
+
 function Tally({ label, value, dot }: { label: string; value: string; dot?: string }) {
   return (
     <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
@@ -70,6 +80,9 @@ export const RouteCard = memo(function RouteCard({
         component="span"
         sx={{ display: "grid", gridTemplateColumns: "auto 1fr auto", gap: "12px" }}
       >
+        <Box component="span" sx={visuallyHidden}>
+          Route {route.id},
+        </Box>
         <Shield label={route.id} tone={selected ? "selected" : "plain"} size={30} />
         <Box component="span" sx={{ display: "grid", gap: "2px", minWidth: 0 }}>
           <Box

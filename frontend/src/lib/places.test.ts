@@ -6,6 +6,10 @@ function feature(lon: number, lat: number, properties: Record<string, string>) {
   return { type: "Feature", geometry: { type: "Point", coordinates: [lon, lat] }, properties };
 }
 
+function walmart(lon: number, properties: Record<string, string>) {
+  return feature(lon, 32.8, { name: "Walmart", city: "Dallas", osm_key: "shop", ...properties });
+}
+
 const dallas = feature(-96.797, 32.7767, {
   name: "Dallas",
   state: "Texas",
@@ -63,8 +67,45 @@ describe("parsePhoton", () => {
     ]);
   });
 
-  it("drops duplicate labels, keeping the first", () => {
-    expect(parsePhoton({ features: [dallas, dallas] })).toHaveLength(1);
+  it("lists the same place once when Photon returns it twice", () => {
+    const again = feature(-96.7971, 32.7768, {
+      name: "Dallas",
+      state: "Texas",
+      osm_key: "place",
+      osm_value: "city",
+    });
+    expect(parsePhoton({ features: [dallas, again] })).toHaveLength(1);
+  });
+
+  it("keeps distinct places that share a label and tells them apart by street", () => {
+    const places = parsePhoton({
+      features: [
+        walmart(-96.75, { street: "Greenville Avenue" }),
+        walmart(-96.87, { street: "Northwest Highway" }),
+      ],
+    });
+    expect(places.map(placeLabel)).toEqual([
+      "Walmart, Greenville Avenue, Dallas",
+      "Walmart, Northwest Highway, Dallas",
+    ]);
+  });
+
+  it("falls back to the district when a shared label has no street", () => {
+    const places = parsePhoton({
+      features: [
+        walmart(-96.71, { district: "Lake Highlands" }),
+        walmart(-96.83, { district: "Oak Cliff" }),
+      ],
+    });
+    expect(places.map(placeLabel)).toEqual([
+      "Walmart, Lake Highlands, Dallas",
+      "Walmart, Oak Cliff, Dallas",
+    ]);
+  });
+
+  it("leaves a unique label alone even when a street is known", () => {
+    const store = walmart(-96.75, { street: "Greenville Avenue" });
+    expect(parsePhoton({ features: [store] }).map(placeLabel)).toEqual(["Walmart, Dallas"]);
   });
 
   it("uses the country when a state result has no smaller region", () => {

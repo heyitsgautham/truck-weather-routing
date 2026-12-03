@@ -58,8 +58,8 @@ function FewerRoutesNote({ count }: { count: number }) {
   return (
     <Box component="p" sx={{ m: 0, fontSize: 12, lineHeight: "17px", color: color.textFaint }}>
       {count === 1
-        ? "Only one route. The router found no alternate truck route for this trip."
-        : `Only ${count} routes. The router found no other truck route that differs enough from these.`}
+        ? "1 truck route for this trip."
+        : `${count} distinct truck routes for this trip.`}
     </Box>
   );
 }

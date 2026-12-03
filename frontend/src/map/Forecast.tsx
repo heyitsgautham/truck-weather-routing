@@ -107,7 +107,9 @@ export function Forecast({
   return (
     <>
       {/* Each layer goes in just under the labels as it mounts, so No Travel ends up on top. */}
-      <Source id="heatmap" type="geojson" data={heat}>
+      {/* One tile holds the whole grid. With deeper tiles, a node's kernel vanishes whenever its
+          tile is off screen, and zoomed in between nodes that leaves no heatmap at all. */}
+      <Source id="heatmap" type="geojson" data={heat} maxzoom={0}>
         {heatLayers.map(({ level, paint }) => (
           <Layer
             key={level}

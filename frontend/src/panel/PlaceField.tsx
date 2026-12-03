@@ -3,7 +3,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { searchPlaces } from "../api/client";
-import { placeLabel, type Place } from "../lib/places";
+import { placeKey, placeLabel, type Place } from "../lib/places";
 import { color } from "../theme";
 
 const MIN_QUERY_LENGTH = 3;
@@ -55,11 +55,17 @@ export function PlaceField({
       options={options}
       value={value}
       inputValue={input}
-      onInputChange={(_, next) => setInput(next)}
+      onInputChange={(_, next, reason) => {
+        setInput(next);
+        // Typed text no longer names the chosen place, so the trip must not keep sending it.
+        if (reason === "input" && value !== null) onChange(null);
+      }}
       onChange={(_, place) => onChange(place)}
+      clearOnBlur={false}
       filterOptions={(all) => all}
       getOptionLabel={placeLabel}
-      isOptionEqualToValue={(a, b) => placeLabel(a) === placeLabel(b)}
+      getOptionKey={placeKey}
+      isOptionEqualToValue={(a, b) => placeKey(a) === placeKey(b)}
       noOptionsText={noOptionsText()}
       autoHighlight
       handleHomeEndKeys={false}

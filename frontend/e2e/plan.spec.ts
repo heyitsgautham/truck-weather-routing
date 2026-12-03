@@ -97,9 +97,18 @@ test("planning sends the trip and shows every route, the recommendation and its 
   await expect(page.getByTestId("checkpoint-row")).toHaveCount(other.checkpoints.length);
 
   await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible();
+
+  // The shield that shows the route letter is decorative, so the card's name must carry it.
+  for (const route of plan.routes) {
+    await expect(page.getByTestId(`route-card-${route.id}`)).toHaveAccessibleName(
+      new RegExp(`^Route ${route.id},`),
+    );
+  }
 });
 
 test("the forecast slider moves through 48 hours without calling the server", async ({ page }) => {
+  // It waits for the map canvas to settle between hours, which takes a while in software WebGL.
+  test.slow();
   await mockPlan(page, 200, plan);
   await planTrip(page);
   await expect(page.getByTestId(`route-card-${plan.recommendation.route_id}`)).toBeVisible();
@@ -115,6 +124,74 @@ test("the forecast slider moves through 48 hours without calling the server", as
   await expect(page.getByTestId("forecast-label")).toContainText("+6 h");
   await slider.press("End");
   await expect(page.getByTestId("forecast-label")).toContainText("+48 h");
+
+  // The hours below come from the fixture: each route's first driving hour, two whole hours
+  // inside one stop, and the first hour whose heatmap differs from hour 0.
+  const departure = Date.parse(plan.departure_at);
+  const hourOf = (at: string) => (Date.parse(at) - departure) / 3_600_000;
+  const parked = plan.routes
+    .flatMap((route) =>
+      route.stops.map((stop) => ({
+        route,
+        first: Math.ceil(hourOf(stop.starts_at)),
+        last: Math.floor(hourOf(stop.ends_at)),
+      })),
+    )
+    .find(({ first, last }) => last > first && last <= 48);
+  const stormHour = plan.heatmap.nodes[0]?.levels.findIndex((_, hour) =>
+    plan.heatmap.nodes.some((node) => node.levels[hour] !== node.levels[0]),
+  );
+  if (parked === undefined || stormHour === undefined || stormHour < 1) {
+    throw new Error("fixture needs a stop of over an hour and a heatmap that changes");
+  }
+
+  async function showHour(hour: number) {
+    await slider.press("Home");
+    for (let i = 0; i < hour; i++) await slider.press("ArrowRight");
+    await expect(page.getByTestId("forecast-label")).toContainText(`+${hour} h`);
+  }
+  const truck = (routeId: string) => page.getByRole("img", { name: `Route ${routeId} truck` });
+
+  // Markers and the scrubber sit over the canvas, so hide them to compare the map alone.
+  const canvas = page.locator("canvas.maplibregl-canvas");
+  const mapOnly = ".maplibregl-marker, [data-scrubber] { visibility: hidden !important; }";
+  async function settledCanvas() {
+    let previous = await canvas.screenshot({ style: mapOnly });
+    await expect
+      .poll(
+        async () => {
+          const next = await canvas.screenshot({ style: mapOnly });
+          const settled = next.equals(previous);
+          previous = next;
+          return settled;
+        },
+        { timeout: 15_000 },
+      )
+      .toBe(true);
+    return previous;
+  }
+
+  await showHour(0);
+  const calmMap = await settledCanvas();
+
+  for (const route of plan.routes) {
+    const [start] = route.positions_by_hour;
+    const drivingHour = route.positions_by_hour.findIndex(
+      ([lat, lon], hour) => hour > 0 && (lat !== start?.[0] || lon !== start?.[1]),
+    );
+    await showHour(0);
+    const atStart = await truck(route.id).boundingBox();
+    await showHour(drivingHour);
+    expect(await truck(route.id).boundingBox()).not.toEqual(atStart);
+  }
+
+  await showHour(parked.first);
+  const atRest = await truck(parked.route.id).boundingBox();
+  await showHour(parked.last);
+  expect(await truck(parked.route.id).boundingBox()).toEqual(atRest);
+
+  await showHour(stormHour);
+  expect((await settledCanvas()).equals(calmMap)).toBe(false);
 
   expect(requestsAfterPlan).toEqual([]);
 });
@@ -154,4 +231,23 @@ test("a validation error from the server appears with its field", async ({ page 
   await planTrip(page);
   await expect(page.getByText("Departure must be within the next 7 days.")).toBeVisible();
   await expect(page.getByTestId(/^route-card-/)).toHaveCount(0);
+});
+
+test("typing over a chosen place without picking a suggestion asks for one", async ({ page }) => {
+  let planRequests = 0;
+  await page.route(PLAN_URL, async (route) => {
+    planRequests += 1;
+    await route.fulfill({ json: plan });
+  });
+  await page.goto("/");
+  await choosePlace(page, "Origin", "Dallas");
+  await choosePlace(page, "Destination", "Chicago");
+  const destination = page.getByRole("combobox", { name: "Destination" });
+  await destination.fill("Austin");
+  await page.getByLabel("Load weight (lb)").fill("42000");
+  await page.getByRole("button", { name: "Plan routes" }).click();
+
+  await expect(destination).toHaveValue("Austin");
+  await expect(page.getByText("Choose a destination from the list.")).toBeVisible();
+  expect(planRequests).toBe(0);
 });

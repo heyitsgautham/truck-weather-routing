@@ -60,6 +60,14 @@ describe("verdict for a safe plan", () => {
     });
   });
 
+  it("shows two different totals when one whole minute decides on travel time", () => {
+    const best = route("B", { total_s: 10 * 3600 });
+    const runnerUp = route("A", { total_s: 10 * 3600 + 30 });
+    expect(verdict({ recommended: best, runnerUp, factor: "travel_time" }).detail).toBe(
+      "Shortest total time: 10 h vs 10 h 1 m on Route A.",
+    );
+  });
+
   it("says when the router found a single route", () => {
     expect(verdict({ recommended: route("A"), runnerUp: null, factor: "only_route" })).toEqual({
       tone: "safe",

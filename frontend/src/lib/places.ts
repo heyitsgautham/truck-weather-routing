@@ -15,6 +15,7 @@ const photonResponse = z.object({
         name: z.optional(z.string()),
         housenumber: z.optional(z.string()),
         street: z.optional(z.string()),
+        district: z.optional(z.string()),
         city: z.optional(z.string()),
         state: z.optional(z.string()),
         country: z.optional(z.string()),
@@ -43,21 +44,34 @@ export function placeLabel(place: Place): string {
   return place.region === null ? place.name : `${place.name}, ${place.region}`;
 }
 
+// Photon can list one place twice and two places under one name. Places within about 100 m
+// are the same place.
+export function placeKey({ lat, lon }: Pick<Place, "lat" | "lon">): string {
+  return `${lat.toFixed(3)},${lon.toFixed(3)}`;
+}
+
 export function parsePhoton(body: unknown): Place[] {
   const ranked = photonResponse
     .parse(body)
     .features.map(({ geometry, properties }) => ({ geometry, properties, rank: rank(properties) }))
     .toSorted((a, b) => a.rank - b.rank);
-  const places = new Map<string, Place>();
+  const places = new Map<string, { place: Place; detail: string | undefined }>();
   for (const { geometry, properties } of ranked) {
     const name = nameOf(properties);
     if (name === undefined) continue;
-    const { city, state, country } = properties;
+    const { city, state, country, street, district } = properties;
     const region = [city, state, country].find((each) => each !== undefined && each !== name);
     const [lon, lat] = geometry.coordinates;
     const place = { name, region: region ?? null, lat, lon };
-    const label = placeLabel(place);
-    if (!places.has(label)) places.set(label, place);
+    const detail = [street, district].find((each) => each !== undefined && !name.includes(each));
+    if (!places.has(placeKey(place))) places.set(placeKey(place), { place, detail });
   }
-  return [...places.values()];
+  const labelCount = new Map<string, number>();
+  for (const { place } of places.values()) {
+    labelCount.set(placeLabel(place), (labelCount.get(placeLabel(place)) ?? 0) + 1);
+  }
+  return [...places.values()].map(({ place, detail }) => {
+    if (detail === undefined || labelCount.get(placeLabel(place)) === 1) return place;
+    return { ...place, region: place.region === null ? detail : `${detail}, ${place.region}` };
+  });
 }

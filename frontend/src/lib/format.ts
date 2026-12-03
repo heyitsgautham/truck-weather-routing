@@ -41,8 +41,28 @@ export function formatWind(mph: number): string {
   return `${tenths.format(floorTo(mph, 0.1))} mph`;
 }
 
-export function formatRate(inchesPerHour: number): string {
-  return `${hundredths.format(floorTo(inchesPerHour, 0.01))} in/hr`;
+const thousandths = new Intl.NumberFormat("en-US", {
+  minimumFractionDigits: 3,
+  maximumFractionDigits: 3,
+});
+
+// No Travel starts just above these rates, so the rate itself is still Severe. A value over
+// one must never display as the rate, or the reading and the No Travel pill disagree.
+const NO_TRAVEL_ABOVE = { rain: 1, snow: 3 } as const;
+
+export function formatRate({
+  inchesPerHour,
+  kind,
+}: {
+  inchesPerHour: number;
+  kind: keyof typeof NO_TRAVEL_ABOVE;
+}): string {
+  const shown = floorTo(inchesPerHour, 0.01);
+  const edge = NO_TRAVEL_ABOVE[kind];
+  if (Math.abs(shown - edge) < 1e-9 && inchesPerHour > edge) {
+    return `${thousandths.format(Math.max(floorTo(inchesPerHour, 0.001), edge + 0.001))} in/hr`;
+  }
+  return `${hundredths.format(shown)} in/hr`;
 }
 
 export function stopLabel(stop: Pick<Stop, "kind" | "starts_at" | "ends_at">): string {
