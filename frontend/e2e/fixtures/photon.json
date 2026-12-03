@@ -1,0 +1,20 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-96.797, 32.7767] },
+      "properties": { "name": "Dallas", "state": "Texas", "country": "United States", "countrycode": "US", "osm_key": "place", "osm_value": "city", "type": "city" }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-97.5164, 35.4676] },
+      "properties": { "name": "Oklahoma City", "state": "Oklahoma", "country": "United States", "countrycode": "US", "osm_key": "place", "osm_value": "city", "type": "city" }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-87.6298, 41.8781] },
+      "properties": { "name": "Chicago", "state": "Illinois", "country": "United States", "countrycode": "US", "osm_key": "place", "osm_value": "city", "type": "city" }
+    }
+  ]
+}
