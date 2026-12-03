@@ -1,0 +1,44 @@
+[project]
+name = "truck-weather-routing"
+version = "0.1.0"
+description = "Clearway backend: weather-aware truck routing API"
+requires-python = ">=3.12"
+dependencies = [
+    "django>=6.1.4",
+    "djangorestframework>=3.18.3",
+    "drf-spectacular>=0.30.0",
+    "niquests>=3.21.3",
+    "openmeteo-requests>=1.7.6",
+    "polyline>=2.0.5",
+]
+
+[dependency-groups]
+dev = [
+    "django-stubs>=6.1.2",
+    "djangorestframework-stubs>=3.18.2",
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "pytest-django>=4.14.0",
+    "ruff>=0.17.6",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings_test"
+pythonpath = ["."]
+addopts = "-q"
+markers = ["live: calls real third-party APIs, skipped unless RUN_LIVE=1"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "DJ", "PT", "TID"]
+
+[tool.mypy]
+strict = true
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+exclude = ["trips/tests/"]
+
+[tool.django-stubs]
+django_settings_module = "config.settings"
