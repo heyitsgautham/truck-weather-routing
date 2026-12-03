@@ -25,6 +25,7 @@ function plan(recommendation: PlanResponse["recommendation"]): PlanResponse {
     routes: [route("A"), route("B")],
     recommendation,
     heatmap: { spacing_deg: 0.25, nodes: [] },
+    routes_complete: true,
   };
 }
 

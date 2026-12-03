@@ -32,10 +32,21 @@ class ProviderRoute:
     maneuvers: tuple[Maneuver, ...]
 
 
+@dataclass(frozen=True, slots=True)
+class RouteSearch:
+    """Routes, best first.
+
+    complete is False when an outage cut the search for alternates short, so more may exist.
+    """
+
+    routes: tuple[ProviderRoute, ...]
+    complete: bool
+
+
 class RouteProvider(Protocol):
     def __call__(
         self, origin: LatLon, destination: LatLon, gross_weight_lb: int
-    ) -> list[ProviderRoute]: ...
+    ) -> RouteSearch: ...
 
 
 class ForecastProvider(Protocol):

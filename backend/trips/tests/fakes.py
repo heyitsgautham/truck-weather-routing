@@ -13,6 +13,7 @@ from trips.providers.base import (
     ProviderRoute,
     ProviderUnavailableError,
     RateLimitedError,
+    RouteSearch,
 )
 
 SPEED_MPH = 55.0
@@ -33,23 +34,27 @@ def _bowed_route(origin: LatLon, destination: LatLon, bow_deg: float) -> Provide
     return ProviderRoute(points=points, maneuvers=(maneuver,))
 
 
-def fetch_routes(origin: LatLon, destination: LatLon, gross_weight_lb: int) -> list[ProviderRoute]:
-    return [
+def fetch_routes(origin: LatLon, destination: LatLon, gross_weight_lb: int) -> RouteSearch:
+    routes = (
         _bowed_route(origin, destination, 0.0),
         _bowed_route(origin, destination, -0.6),
         _bowed_route(origin, destination, 0.6),
-    ]
+    )
+    return RouteSearch(routes=routes, complete=True)
 
 
-def fetch_no_route(
+def fetch_routes_cut_short(
     origin: LatLon, destination: LatLon, gross_weight_lb: int
-) -> list[ProviderRoute]:
+) -> RouteSearch:
+    """The best route came back, then the requests for alternates got no answer."""
+    return RouteSearch(routes=(_bowed_route(origin, destination, 0.0),), complete=False)
+
+
+def fetch_no_route(origin: LatLon, destination: LatLon, gross_weight_lb: int) -> RouteSearch:
     raise NoRouteError("No truck route between these places.")
 
 
-def fetch_routing_down(
-    origin: LatLon, destination: LatLon, gross_weight_lb: int
-) -> list[ProviderRoute]:
+def fetch_routing_down(origin: LatLon, destination: LatLon, gross_weight_lb: int) -> RouteSearch:
     raise ProviderUnavailableError("Routing service unavailable.")
 
 

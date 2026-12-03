@@ -77,6 +77,8 @@ export interface components {
             routes: components["schemas"]["Route"][];
             recommendation: components["schemas"]["Recommendation"];
             heatmap: components["schemas"]["Heatmap"];
+            /** @description False when a routing outage cut the search for alternate routes short. Planning again retries it. */
+            routes_complete: boolean;
         };
         PlanRequest: {
             origin: components["schemas"]["Point"];

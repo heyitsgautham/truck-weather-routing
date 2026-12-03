@@ -21,7 +21,8 @@ SAMPLE_INTERVALS_MI = (10, 25, 50)
 MAX_LOAD_LB = 80_000
 DEPARTURE_GRACE = timedelta(hours=1)
 DEPARTURE_HORIZON = timedelta(days=7)
-SAME_PLACE_MI = 0.1
+# About the 4-decimal precision the router receives.
+SAME_PLACE_MI = 0.01
 
 
 class PointSerializer(serializers.Serializer[Any]):
@@ -156,6 +157,10 @@ class PlanSerializer(serializers.Serializer[Any]):
     routes = RouteSerializer(many=True)
     recommendation = RecommendationSerializer()
     heatmap = HeatmapSerializer()
+    routes_complete = serializers.BooleanField(
+        help_text="False when a routing outage cut the search for alternate routes short. "
+        "Planning again retries it."
+    )
 
 
 class ErrorSerializer(serializers.Serializer[Any]):

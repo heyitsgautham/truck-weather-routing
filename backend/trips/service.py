@@ -116,6 +116,7 @@ class Plan:
     routes: tuple[PlannedRoute, ...]
     recommendation: Recommendation
     heatmap: Heatmap
+    routes_complete: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -133,7 +134,7 @@ def plan_trip(request: TripRequest) -> Plan:
     departure, load_lb = request.departure_at, request.load_weight_lb
 
     found = fetch_routes(request.origin, request.destination, TRACTOR_TRAILER_LB + load_lb)
-    paths = [RoutePath.from_shape(r.points, r.maneuvers) for r in found[: len(ROUTE_IDS)]]
+    paths = [RoutePath.from_shape(r.points, r.maneuvers) for r in found.routes[: len(ROUTE_IDS)]]
     visits = [_visits(path, departure, request.sample_interval_mi) for path in paths]
     grid = heatmap_grid(paths, max_nodes=HEATMAP_MAX_NODES)
     heatmap_times = [departure + hour * HOUR for hour in range(FORECAST_HOURS + 1)]
@@ -163,6 +164,7 @@ def plan_trip(request: TripRequest) -> Plan:
         routes=tuple(route for route, _ in planned),
         recommendation=recommend([risk for _, risk in planned]),
         heatmap=Heatmap(spacing_deg=grid.spacing_deg, nodes=heatmap_nodes),
+        routes_complete=found.complete,
     )
 
 

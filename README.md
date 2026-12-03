@@ -77,7 +77,8 @@ Routes are compared in this order:
 4. Lowest average risk, distance-weighted from 0 for Low to 4 for No Travel.
 5. Shortest total time, rests included.
 
-Miles compare as whole miles, average risk to one decimal and time in whole minutes, which is exactly what the API returns and the UI shows.
+Miles compare as whole miles and average risk to one decimal, which is exactly what the API returns and the UI shows.
+Time compares to the second, as the brief asks for the shortest time, and when the gap is under a minute the banner says so.
 Any exposure counts as at least 1 mile, so a No Travel destination that covers only 0.2 miles still marks the route unsafe.
 So the reason in the banner always holds on screen, and travel time can break a tie between routes that look the same.
 
@@ -97,9 +98,11 @@ Moving the scrubber changes only those layers' paint properties, so nothing is r
   A plan's checkpoints and heatmap go in one request, and a big plan costs a one-minute cooldown, not a failure.
   A 429 becomes HTTP 503 with "Weather limit reached. Try again in a minute."
 - **Caching.**
-  Forecasts and routes stay in Django's cache for 30 minutes, keyed by point rounded to 0.01° and by forecast window.
-  Changing only the load re-plans without calling Open-Meteo again.
-  A new sampling interval fetches only the checkpoints the cache doesn't already hold.
+  Forecasts stay in Django's cache for 30 minutes, keyed by point rounded to 0.01° and by forecast window.
+  Routes stay cached by place and gross weight.
+  A re-plan only asks Open-Meteo for points it doesn't already hold for that window, such as the checkpoints of a new sampling interval.
+  A load change also re-asks Valhalla, because the truck's gross weight changes, and if the routes come back the same, every forecast comes from cache.
+  A route search that a Valhalla outage cut short is not cached, so planning again retries it, and the UI says when that happened.
 - **Speed.**
   Without provider time, planning Dallas to Chicago at 10-mile spacing takes 37 ms with test routes and about 100 to 150 ms with Valhalla's real 11,000-point shapes.
   A cold real plan takes 3 to 4 s, almost all of it waiting on Valhalla and Open-Meteo.

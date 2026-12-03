@@ -153,8 +153,12 @@ def test_a_tiny_no_travel_exposure_still_loses() -> None:
     assert (rec.route_id, rec.deciding_factor) == ("B", DecidingFactor.NO_TRAVEL_MILES)
 
 
-def test_travel_time_is_compared_in_whole_minutes_like_the_ui() -> None:
+def test_the_shortest_travel_time_wins_even_by_a_second() -> None:
     a = RouteRisk(route_id="A", miles_by_level=route("A").miles_by_level, total_s=3601)
     b = RouteRisk(route_id="B", miles_by_level=route("B").miles_by_level, total_s=3602)
     rec = recommend([b, a])
-    assert (rec.route_id, rec.deciding_factor, rec.runner_up_id) == ("B", DecidingFactor.TIE, "A")
+    assert (rec.route_id, rec.deciding_factor, rec.runner_up_id) == (
+        "A",
+        DecidingFactor.TRAVEL_TIME,
+        "B",
+    )

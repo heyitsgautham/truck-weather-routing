@@ -40,7 +40,7 @@ def empty_cache() -> Iterator[None]:
 
 
 def test_valhalla_returns_drivable_truck_routes() -> None:
-    routes = fetch_routes(DALLAS, OKLAHOMA_CITY, gross_weight_lb=77_000)
+    routes = fetch_routes(DALLAS, OKLAHOMA_CITY, gross_weight_lb=77_000).routes
     assert 1 <= len(routes) <= 3
     for route in routes:
         path = RoutePath.from_shape(route.points, route.maneuvers)
@@ -52,7 +52,9 @@ def test_valhalla_returns_drivable_truck_routes() -> None:
 
 def test_valhalla_fills_in_distinct_detours_when_its_alternates_run_short() -> None:
     # Valhalla finds a single truck route from Dallas to Houston.
-    routes = fetch_routes(DALLAS, HOUSTON, gross_weight_lb=77_000)
+    search = fetch_routes(DALLAS, HOUSTON, gross_weight_lb=77_000)
+    assert search.complete
+    routes = search.routes
     paths = [RoutePath.from_shape(route.points, route.maneuvers) for route in routes]
     assert len(paths) == 3
     for i, path in enumerate(paths):

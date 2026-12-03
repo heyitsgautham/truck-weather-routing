@@ -164,11 +164,16 @@ components:
           $ref: '#/components/schemas/Recommendation'
         heatmap:
           $ref: '#/components/schemas/Heatmap'
+        routes_complete:
+          type: boolean
+          description: False when a routing outage cut the search for alternate routes
+            short. Planning again retries it.
       required:
       - departure_at
       - heatmap
       - recommendation
       - routes
+      - routes_complete
     PlanRequest:
       type: object
       properties:

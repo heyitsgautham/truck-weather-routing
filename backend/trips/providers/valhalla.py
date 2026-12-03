@@ -15,9 +15,9 @@ from trips.domain.geo import LatLon
 from trips.domain.path import Maneuver, RoutePath
 from trips.providers.base import (
     NoRouteError,
-    ProviderError,
     ProviderRoute,
     ProviderUnavailableError,
+    RouteSearch,
 )
 
 logger = logging.getLogger(__name__)
@@ -38,7 +38,7 @@ NO_ROUTE_ERRORS = {
 }
 
 
-def fetch_routes(origin: LatLon, destination: LatLon, gross_weight_lb: int) -> list[ProviderRoute]:
+def fetch_routes(origin: LatLon, destination: LatLon, gross_weight_lb: int) -> RouteSearch:
     """The best truck route, then up to two others.
 
     Valhalla's own alternates come next.
@@ -47,14 +47,19 @@ def fetch_routes(origin: LatLon, destination: LatLon, gross_weight_lb: int) -> l
     origin, destination = _round(origin), _round(destination)
     places = f"{origin.lat},{origin.lon}:{destination.lat},{destination.lon}"
     key = f"valhalla:{places}:{gross_weight_lb}"
-    routes: list[ProviderRoute] | None = cache.get(key)
-    if routes is None:
+    search: RouteSearch | None = cache.get(key)
+    if search is None:
         locations = [_place(origin), _place(destination)]
         routes = parse_routes(_post(_body(locations, gross_weight_lb, ALTERNATES)))
+        complete = True
         if len(routes) <= ALTERNATES:
-            routes = _add_distinct(routes, _detours(origin, destination, gross_weight_lb))
-        cache.set(key, routes)
-    return routes
+            detours, complete = _detours(origin, destination, gross_weight_lb)
+            routes = _add_distinct(routes, detours)
+        search = RouteSearch(routes=tuple(routes), complete=complete)
+        if complete:
+            # A search an outage cut short is not cached, so planning again retries it.
+            cache.set(key, search)
+    return search
 
 
 def _round(point: LatLon) -> LatLon:
@@ -94,8 +99,11 @@ def _read(response: niquests.Response) -> Any:
     return response.json()
 
 
-def _detours(origin: LatLon, destination: LatLon, gross_weight_lb: int) -> list[ProviderRoute]:
-    """Routes through a point to each side of the trip, requested in parallel.
+def _detours(
+    origin: LatLon, destination: LatLon, gross_weight_lb: int
+) -> tuple[list[ProviderRoute], bool]:
+    """Routes through a point to each side of the trip, requested in parallel, and whether
+    Valhalla answered every request.
 
     A through location keeps the trip one leg.
     A side Valhalla can't route, such as a point out at sea, is left out.
@@ -111,15 +119,19 @@ def _detours(origin: LatLon, destination: LatLon, gross_weight_lb: int) -> list[
         for via in via_points(origin, destination)
     ]
     with ThreadPoolExecutor(max_workers=len(bodies)) as pool:
-        return [route for routes in pool.map(_detour, bodies) for route in routes]
+        results = list(pool.map(_detour, bodies))
+    routes = [route for found, _ in results for route in found]
+    return routes, all(answered for _, answered in results)
 
 
-def _detour(body: dict[str, Any]) -> list[ProviderRoute]:
+def _detour(body: dict[str, Any]) -> tuple[list[ProviderRoute], bool]:
     try:
-        return parse_routes(_post(body))
-    except ProviderError:
-        logger.info("skipped a detour route", exc_info=True)
-        return []
+        return parse_routes(_post(body)), True
+    except NoRouteError:
+        return [], True
+    except ProviderUnavailableError:
+        logger.warning("a detour request got no answer", exc_info=True)
+        return [], False
 
 
 def _add_distinct(routes: list[ProviderRoute], detours: list[ProviderRoute]) -> list[ProviderRoute]:

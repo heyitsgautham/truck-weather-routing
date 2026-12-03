@@ -198,3 +198,15 @@ def test_provider_failures_map_to_clear_errors(
     assert response.status_code == status
     assert response.json()["detail"]
     assert "routes" not in response.json()
+
+
+def test_a_complete_route_search_says_so(client: Client) -> None:
+    assert plan(client).json()["routes_complete"] is True
+
+
+def test_a_route_search_an_outage_cut_short_says_so(client: Client, settings: Any) -> None:
+    settings.TRIPS_ROUTE_PROVIDER = f"{FAKES}.fetch_routes_cut_short"
+    body = plan(client).json()
+    assert body["routes_complete"] is False
+    assert [r["id"] for r in body["routes"]] == ["A"]
+    assert body["recommendation"]["deciding_factor"] == "only_route"

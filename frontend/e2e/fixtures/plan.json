@@ -10789,7 +10789,7 @@
           "weather": {
             "rain_in_per_hr": 0.32,
             "snow_in_per_hr": 0.0,
-            "wind_mph": 28.84545454536111
+            "wind_mph": 28.74545454536111
           }
         },
         {
@@ -10807,7 +10807,7 @@
           "weather": {
             "rain_in_per_hr": 0.41,
             "snow_in_per_hr": 0.0,
-            "wind_mph": 34.981818182000005
+            "wind_mph": 34.881818182
           }
         },
         {
@@ -10825,7 +10825,7 @@
           "weather": {
             "rain_in_per_hr": 0.48,
             "snow_in_per_hr": 0.0,
-            "wind_mph": 36.00000000022222
+            "wind_mph": 35.90000000022222
           }
         },
         {
@@ -10843,7 +10843,7 @@
           "weather": {
             "rain_in_per_hr": 0.4,
             "snow_in_per_hr": 0.0,
-            "wind_mph": 32.0
+            "wind_mph": 31.9
           }
         },
         {
@@ -10861,7 +10861,7 @@
           "weather": {
             "rain_in_per_hr": 0.32,
             "snow_in_per_hr": 0.0,
-            "wind_mph": 24.354545454
+            "wind_mph": 24.454545453999998
           }
         },
         {
@@ -10951,7 +10951,7 @@
           "weather": {
             "rain_in_per_hr": 0.0,
             "snow_in_per_hr": 0.0,
-            "wind_mph": 8.072727272722222
+            "wind_mph": 8.1
           }
         },
         {
@@ -11579,9 +11579,9 @@
             "wind": "low"
           },
           "weather": {
-            "rain_in_per_hr": 0.04,
+            "rain_in_per_hr": 0.03,
             "snow_in_per_hr": 0.0,
-            "wind_mph": 11.409090909
+            "wind_mph": 11.336363636277778
           }
         },
         {
@@ -11599,7 +11599,7 @@
           "weather": {
             "rain_in_per_hr": 0.12,
             "snow_in_per_hr": 0.0,
-            "wind_mph": 16.163636363833334
+            "wind_mph": 16.190909091111113
           }
         },
         {
@@ -11635,7 +11635,7 @@
           "weather": {
             "rain_in_per_hr": 0.4,
             "snow_in_per_hr": 0.0,
-            "wind_mph": 33.790909090777774
+            "wind_mph": 33.69090909077778
           }
         },
         {
@@ -11653,7 +11653,7 @@
           "weather": {
             "rain_in_per_hr": 0.5,
             "snow_in_per_hr": 0.0,
-            "wind_mph": 41.46363636391666
+            "wind_mph": 41.472727273
           }
         },
         {
@@ -11707,7 +11707,7 @@
           "weather": {
             "rain_in_per_hr": 0.4,
             "snow_in_per_hr": 0.0,
-            "wind_mph": 28.318181817555555
+            "wind_mph": 28.418181817555556
           }
         },
         {
@@ -12409,7 +12409,7 @@
           "weather": {
             "rain_in_per_hr": 0.01,
             "snow_in_per_hr": 0.0,
-            "wind_mph": 8.727272727361111
+            "wind_mph": 8.809090909166667
           }
         },
         {
@@ -12427,7 +12427,7 @@
           "weather": {
             "rain_in_per_hr": 0.02,
             "snow_in_per_hr": 0.0,
-            "wind_mph": 10.099999999944444
+            "wind_mph": 10.127272727222223
           }
         },
         {
@@ -12463,7 +12463,7 @@
           "weather": {
             "rain_in_per_hr": 0.12,
             "snow_in_per_hr": 0.0,
-            "wind_mph": 17.290909090555555
+            "wind_mph": 17.190909090555554
           }
         },
         {
@@ -12499,7 +12499,7 @@
           "weather": {
             "rain_in_per_hr": 0.27,
             "snow_in_per_hr": 0.0,
-            "wind_mph": 25.772727272833333
+            "wind_mph": 25.672727272833335
           }
         },
         {
@@ -12535,7 +12535,7 @@
           "weather": {
             "rain_in_per_hr": 0.25,
             "snow_in_per_hr": 0.0,
-            "wind_mph": 23.1
+            "wind_mph": 23.2
           }
         },
         {
@@ -12553,7 +12553,7 @@
           "weather": {
             "rain_in_per_hr": 0.21,
             "snow_in_per_hr": 0.0,
-            "wind_mph": 18.336363635999998
+            "wind_mph": 18.436363636
           }
         },
         {
@@ -12571,7 +12571,7 @@
           "weather": {
             "rain_in_per_hr": 0.1,
             "snow_in_per_hr": 0.0,
-            "wind_mph": 13.881818182
+            "wind_mph": 13.781818181999999
           }
         },
         {
@@ -13164,5 +13164,6 @@
       ],
       "total_s": 90821.16834579877
     }
-  ]
+  ],
+  "routes_complete": true
 }
