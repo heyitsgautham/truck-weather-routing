@@ -4,7 +4,7 @@ import { Layer, Marker, Source } from "@vis.gl/react-maplibre";
 import type { HeatmapLayerSpecification } from "maplibre-gl";
 import { memo, useEffect, useMemo, useState } from "react";
 
-import type { PlanResponse } from "../api/types";
+import type { PlanResponse, RiskLevel } from "../api/types";
 import { positionAt } from "../lib/geometry";
 import {
   HEATMAP_INTENSITY,
@@ -21,7 +21,15 @@ import { FORECAST_HOURS, Scrubber } from "./Scrubber";
 const STEP_MS = 400;
 const ON_TOP = { zIndex: 3 };
 
-const HEATMAP_OPACITY = 0.55;
+// Calm stays faint so the map reads through it, and each level above it gets louder,
+// so a storm shows as clear red over the corridor instead of blending into maroon.
+const HEATMAP_OPACITY: Record<RiskLevel, number> = {
+  low: 0.22,
+  moderate: 0.6,
+  high: 0.7,
+  severe: 0.8,
+  no_travel: 0.85,
+};
 
 const TruckBadge = memo(function TruckBadge({ id, selected }: { id: string; selected: boolean }) {
   return (
@@ -79,7 +87,7 @@ export function Forecast({
           "heatmap-radius": heatmapRadius,
           "heatmap-intensity": HEATMAP_INTENSITY,
           "heatmap-color": heatmapColor(level),
-          "heatmap-opacity": HEATMAP_OPACITY,
+          "heatmap-opacity": HEATMAP_OPACITY[level],
           "heatmap-weight": heatmapWeight({ level, hour }),
         } satisfies HeatmapLayerSpecification["paint"],
       })),
