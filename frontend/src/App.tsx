@@ -1,122 +1,166 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { Box } from "@mui/material";
+import { useMutation } from "@tanstack/react-query";
+import { useCallback, useState } from "react";
 
-function App() {
-  const [count, setCount] = useState(0)
+import { planTrip } from "./api/client";
+import type { PlanResponse, Route } from "./api/types";
+import type { CheckpointRef } from "./lib/geometry";
+import type { PlanOutcome } from "./lib/planOutcome";
+import { RouteMap } from "./map/RouteMap";
+import { useCheckpointHighlight } from "./map/useCheckpointHighlight";
+import { PlanProblem, PlanResult, RouteSkeletons, type Planned } from "./panel/Results";
+import { TripForm } from "./panel/TripForm";
+import { color } from "./theme";
 
+function Brand() {
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
+    <Box component="header" sx={{ display: "flex", alignItems: "center", gap: "10px" }}>
+      <Box component="img" src="/favicon.svg" alt="" sx={{ width: 22, height: 24 }} />
+      <Box>
+        <Box
+          component="h1"
+          sx={{ m: 0, fontSize: 17, fontWeight: 800, lineHeight: "20px", letterSpacing: "0.01em" }}
         >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+          Clearway
+        </Box>
+        <Box component="p" sx={{ m: 0, fontSize: 12, lineHeight: "16px", color: color.textFaint }}>
+          Weather-aware truck routing
+        </Box>
+      </Box>
+    </Box>
+  );
 }
 
-export default App
+type RoutePick = { plan: PlanResponse; routeId: string };
+
+// A pick belongs to the plan it was made on, so a new plan falls back to its recommendation.
+function selectedRoute(planned: Planned, pick: RoutePick | null): Route {
+  if (pick?.plan !== planned.plan) return planned.recommended;
+  return planned.plan.routes.find((route) => route.id === pick.routeId) ?? planned.recommended;
+}
+
+function Outcome({
+  outcome,
+  pick,
+  loadLb,
+  onSelect,
+  onHighlight,
+  onRetry,
+}: {
+  outcome: PlanOutcome;
+  pick: RoutePick | null;
+  loadLb: number;
+  onSelect: (routeId: string) => void;
+  onHighlight: (checkpoint: CheckpointRef | null) => void;
+  onRetry: () => void;
+}) {
+  switch (outcome.kind) {
+    case "planned":
+      return (
+        <PlanResult
+          planned={outcome}
+          selected={selectedRoute(outcome, pick)}
+          loadLb={loadLb}
+          onSelect={onSelect}
+          onHighlight={onHighlight}
+        />
+      );
+    case "failed":
+      return <PlanProblem detail={outcome.detail} onRetry={onRetry} />;
+    case "unroutable":
+      return <PlanProblem detail={outcome.detail} onRetry={null} />;
+    case "invalid":
+      return outcome.general.length === 0 ? null : (
+        <PlanProblem detail={outcome.general.join(" ")} onRetry={null} />
+      );
+    default: {
+      const unknownKind: never = outcome;
+      return unknownKind;
+    }
+  }
+}
+
+export function App() {
+  const planning = useMutation({ mutationFn: planTrip });
+  const outcome = planning.data;
+  const planned = outcome?.kind === "planned" ? outcome : null;
+  const plan = planned?.plan ?? null;
+  const [pick, setPick] = useState<RoutePick | null>(null);
+  const select = useCallback(
+    (routeId: string) => {
+      if (plan !== null) setPick({ plan, routeId });
+    },
+    [plan],
+  );
+  const highlight = useCheckpointHighlight();
+  const loadLb = planning.variables?.load_weight_lb ?? 0;
+  const retry = () => {
+    if (planning.variables !== undefined) planning.mutate(planning.variables);
+  };
+
+  return (
+    <Box
+      sx={{
+        display: "grid",
+        height: "100dvh",
+        gridTemplateAreas: { xs: '"map" "panel"', md: '"panel map"' },
+        gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "400px minmax(0, 1fr)" },
+        gridTemplateRows: { xs: "50dvh minmax(0, 1fr)", md: "minmax(0, 1fr)" },
+      }}
+    >
+      <Box
+        component="aside"
+        sx={{
+          gridArea: "panel",
+          overflowY: "auto",
+          background: color.panel,
+          borderRight: { md: `1px solid ${color.line}` },
+          borderTop: { xs: `1px solid ${color.line}`, md: "none" },
+        }}
+      >
+        <Box
+          sx={{ display: "grid", gap: "24px", p: { xs: "20px 16px 32px", md: "24px 24px 40px" } }}
+        >
+          <Brand />
+          <TripForm
+            onPlan={planning.mutate}
+            pending={planning.isPending}
+            serverErrors={outcome?.kind === "invalid" ? outcome.fields : {}}
+            showExamples={planning.isIdle}
+            planKey={planned === null ? null : planning.submittedAt}
+          />
+          {planning.isPending ? (
+            <RouteSkeletons />
+          ) : (
+            outcome !== undefined && (
+              <Outcome
+                key={planning.submittedAt}
+                outcome={outcome}
+                pick={pick}
+                loadLb={loadLb}
+                onSelect={select}
+                onHighlight={highlight}
+                onRetry={retry}
+              />
+            )
+          )}
+        </Box>
+      </Box>
+      <Box component="main" sx={{ gridArea: "map", minHeight: 0 }}>
+        <RouteMap
+          view={
+            planned === null
+              ? null
+              : {
+                  plan: planned.plan,
+                  planKey: planning.submittedAt,
+                  selectedId: selectedRoute(planned, pick).id,
+                }
+          }
+          loadLb={loadLb}
+          onSelect={select}
+        />
+      </Box>
+    </Box>
+  );
+}

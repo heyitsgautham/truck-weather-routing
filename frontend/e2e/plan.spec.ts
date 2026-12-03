@@ -6,14 +6,22 @@ import planJson from "./fixtures/plan.json" with { type: "json" };
 import unsafePlanJson from "./fixtures/plan-unsafe.json" with { type: "json" };
 
 // Both plan fixtures are written by the backend from its fake providers, so they follow the real contract.
-const plan: PlanResponse = planJson;
-const unsafePlan: PlanResponse = unsafePlanJson;
+// JSON imports widen enum strings to string, so the check compares them with the contract's enums widened.
+type Json<T> = T extends string
+  ? string
+  : T extends (infer Item)[]
+    ? Json<Item>[]
+    : T extends object
+      ? { [K in keyof T]: Json<T[K]> }
+      : T;
+const plan: Json<PlanResponse> = planJson;
+const unsafePlan: Json<PlanResponse> = unsafePlanJson;
 
 test.use({ video: "on" });
 
 const PLAN_URL = "**/api/trips/plan";
 
-function routeById(body: PlanResponse, id: string) {
+function routeById(body: Json<PlanResponse>, id: string) {
   const route = body.routes.find((r) => r.id === id);
   if (route === undefined) throw new Error(`fixture has no route ${id}`);
   return route;
