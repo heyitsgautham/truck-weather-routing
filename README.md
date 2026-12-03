@@ -77,7 +77,8 @@ Routes are compared in this order:
 4. Lowest average risk, distance-weighted from 0 for Low to 4 for No Travel.
 5. Shortest total time, rests included.
 
-Miles compare as whole miles and average risk to one decimal, which is exactly what the API returns and the UI shows.
+Miles compare as whole miles, average risk to one decimal and time in whole minutes, which is exactly what the API returns and the UI shows.
+Any exposure counts as at least 1 mile, so a No Travel destination that covers only 0.2 miles still marks the route unsafe.
 So the reason in the banner always holds on screen, and travel time can break a tie between routes that look the same.
 
 ### Heatmap
@@ -97,7 +98,8 @@ Moving the scrubber changes only those layers' paint properties, so nothing is r
   A 429 becomes HTTP 503 with "Weather limit reached. Try again in a minute."
 - **Caching.**
   Forecasts and routes stay in Django's cache for 30 minutes, keyed by point rounded to 0.01° and by forecast window.
-  Changing only the load or the sampling interval re-plans without calling Open-Meteo again.
+  Changing only the load re-plans without calling Open-Meteo again.
+  A new sampling interval fetches only the checkpoints the cache doesn't already hold.
 - **Speed.**
   Without provider time, planning Dallas to Chicago at 10-mile spacing takes 37 ms with test routes and about 100 to 150 ms with Valhalla's real 11,000-point shapes.
   A cold real plan takes 3 to 4 s, almost all of it waiting on Valhalla and Open-Meteo.

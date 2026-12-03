@@ -1,6 +1,7 @@
 """Truck routes from the public Valhalla server that FOSSGIS runs on OpenStreetMap data."""
 
 import logging
+import math
 from concurrent.futures import ThreadPoolExecutor
 from itertools import pairwise
 from typing import Any
@@ -49,7 +50,7 @@ def fetch_routes(origin: LatLon, destination: LatLon, gross_weight_lb: int) -> l
     routes: list[ProviderRoute] | None = cache.get(key)
     if routes is None:
         locations = [_place(origin), _place(destination)]
-        routes = _parse(_post(_body(locations, gross_weight_lb, ALTERNATES)))
+        routes = parse_routes(_post(_body(locations, gross_weight_lb, ALTERNATES)))
         if len(routes) <= ALTERNATES:
             routes = _add_distinct(routes, _detours(origin, destination, gross_weight_lb))
         cache.set(key, routes)
@@ -115,7 +116,7 @@ def _detours(origin: LatLon, destination: LatLon, gross_weight_lb: int) -> list[
 
 def _detour(body: dict[str, Any]) -> list[ProviderRoute]:
     try:
-        return _parse(_post(body))
+        return parse_routes(_post(body))
     except ProviderError:
         logger.info("skipped a detour route", exc_info=True)
         return []
@@ -135,7 +136,7 @@ def _add_distinct(routes: list[ProviderRoute], detours: list[ProviderRoute]) -> 
     return result
 
 
-def _parse(body: Any) -> list[ProviderRoute]:
+def parse_routes(body: Any) -> list[ProviderRoute]:
     try:
         trips = [body["trip"], *(alternate["trip"] for alternate in body.get("alternates", []))]
         return [_parse_trip(trip) for trip in trips]
@@ -166,5 +167,5 @@ def _cover_shape(maneuvers: tuple[Maneuver, ...], point_count: int) -> bool:
         and maneuvers[0].begin_index == 0
         and maneuvers[-1].end_index == point_count - 1
         and all(a.end_index == b.begin_index for a, b in pairwise(maneuvers))
-        and all(m.begin_index <= m.end_index and m.time_s >= 0 for m in maneuvers)
+        and all(m.begin_index <= m.end_index and 0 <= m.time_s < math.inf for m in maneuvers)
     )

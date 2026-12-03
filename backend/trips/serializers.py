@@ -21,7 +21,7 @@ SAMPLE_INTERVALS_MI = (10, 25, 50)
 MAX_LOAD_LB = 80_000
 DEPARTURE_GRACE = timedelta(hours=1)
 DEPARTURE_HORIZON = timedelta(days=7)
-SAME_PLACE_MI = 1.0
+SAME_PLACE_MI = 0.1
 
 
 class PointSerializer(serializers.Serializer[Any]):

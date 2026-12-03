@@ -8,11 +8,17 @@ from trips.domain.risk import RiskLevel
 
 
 def whole_miles(miles: float) -> int:
-    """Rounds half up, like the UI's Math.round.
+    """Rounds half up, like the UI's Math.round, but never rounds any exposure down to 0.
 
     Python's round() rounds half to even, so 10.5 would show as 11 but compare as 10.
+    A No Travel destination can cover 0.2 mi, and it must still show and rank as exposure.
     """
-    return math.floor(miles + 0.5)
+    return max(1, math.floor(miles + 0.5)) if miles > 0 else 0
+
+
+def whole_minutes(seconds: float) -> int:
+    """Rounds half up, like the UI's formatDuration."""
+    return math.floor(seconds / 60 + 0.5)
 
 
 def risk_to_one_decimal(risk: float) -> float:
@@ -67,7 +73,7 @@ CRITERIA: tuple[tuple[DecidingFactor, Callable[[RouteRisk], float]], ...] = (
     (DecidingFactor.SEVERE_MILES, lambda r: whole_miles(r.miles_by_level[RiskLevel.SEVERE])),
     (DecidingFactor.HIGH_MILES, lambda r: whole_miles(r.miles_by_level[RiskLevel.HIGH])),
     (DecidingFactor.AVERAGE_RISK, lambda r: risk_to_one_decimal(r.average_risk)),
-    (DecidingFactor.TRAVEL_TIME, lambda r: r.total_s),
+    (DecidingFactor.TRAVEL_TIME, lambda r: whole_minutes(r.total_s)),
 )
 
 

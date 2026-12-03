@@ -140,3 +140,21 @@ def test_the_runner_up_is_the_second_best_route() -> None:
 def test_recommending_from_no_routes_is_an_error() -> None:
     with pytest.raises(ValueError, match="at least one route"):
         recommend([])
+
+
+def test_any_exposure_shows_as_at_least_one_mile() -> None:
+    assert whole_miles(0.2) == 1
+    assert whole_miles(0.0) == 0
+
+
+def test_a_tiny_no_travel_exposure_still_loses() -> None:
+    # A No Travel destination on a 100.4 mi route sampled every 25 mi covers only 0.2 mi.
+    rec = recommend([route("A", no_travel=0.2, hours=8), route("B", hours=12)])
+    assert (rec.route_id, rec.deciding_factor) == ("B", DecidingFactor.NO_TRAVEL_MILES)
+
+
+def test_travel_time_is_compared_in_whole_minutes_like_the_ui() -> None:
+    a = RouteRisk(route_id="A", miles_by_level=route("A").miles_by_level, total_s=3601)
+    b = RouteRisk(route_id="B", miles_by_level=route("B").miles_by_level, total_s=3602)
+    rec = recommend([b, a])
+    assert (rec.route_id, rec.deciding_factor, rec.runner_up_id) == ("B", DecidingFactor.TIE, "A")
